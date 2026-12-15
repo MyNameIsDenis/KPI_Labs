@@ -1,0 +1,92 @@
+---
+title: Lab 3 — S1 Успішний переказ з підтвердженням SMS-кодом (UC-05)
+---
+sequenceDiagram
+    autonumber
+    actor C as Клієнт (Олена, OWNER)
+    participant App as MobileApp
+    participant API as TransferAPI
+    participant TS as TransferService
+    participant LS as LimitService
+    participant AR as AccountRepository<br/>(ACCOUNT, ACCOUNT_HOLDER, LEDGER_ENTRY)
+    participant TR as TransferRepository<br/>(TRANSFER, PAYEE)
+    participant CS as ConfirmationService
+    participant CR as ConfirmationRepository<br/>(CONFIRMATION)
+    participant NS as NotificationService<br/>(NOTIFICATION)
+    participant SMS as SmsGateway «зовнішня»
+    participant PUSH as PushProvider «зовнішня»
+
+    C->>+App: вводить IBAN отримувача, 2 500,00 UAH, «Оренда за грудень», натискає «Надіслати»
+    App->>+API: POST /transfers submitTransfer(sourceAccountId, payeeIban, amount, purpose)
+    API->>+TS: createTransfer(clientId, cmd)
+    TS->>+TR: savePayeeIfAbsent(clientId, payeeIban)
+    TR-->>-TS: payeeId
+    TS->>+TR: saveTransfer(TRANSFER {status = CREATED, fee = 0,00})
+    TR-->>-TS: transferId
+    TS->>+AR: findAccountByIban(payeeIban)
+    AR-->>-TS: recipientAccount {status = ACTIVE}
+    par FR-03a баланс
+        TS->>+AR: getBalance(sourceAccountId)
+        AR-->>-TS: 10 000,00
+    and FR-03b денний ліміт рахунку
+        TS->>+LS: checkDailyLimit(sourceAccountId, amount)
+        LS-->>-TS: OK (0,00 + 2 500,00 ≤ 50 000,00)
+    and FR-04 ліміт довіреної особи
+        TS->>+LS: checkHolderLimit(clientId, sourceAccountId, amount)
+        LS-->>-TS: OK (role = OWNER — не застосовується)
+    end
+    TS->>+CS: issueConfirmation(transferId, clientPhone)
+    CS->>CS: generateCode(6 цифр), hashCode(code)
+    CS->>+CR: saveConfirmation(CONFIRMATION {SMS_OTP, attemptsLeft = 3, expiresAt = now + 5 хв, PENDING})
+    CR-->>-CS: confirmationId
+    CS-)SMS: sendSms(clientPhone, code)
+    CS-->>-TS: confirmationId
+    TS->>+TR: updateStatus(transferId, AWAITING_CONFIRMATION)
+    TR-->>-TS: ok
+    TS-->>-API: TransferDto {AWAITING_CONFIRMATION, confirmationId}
+    API-->>-App: 201 Created
+    App-->>-C: екран введення коду (таймер 5:00)
+    SMS-)C: SMS з кодом
+
+    C->>+App: вводить правильний код
+    App->>+API: POST /transfers/{id}/confirm confirmTransfer(code)
+    API->>+TS: confirmTransfer(transferId, code)
+    TS->>+CS: verifyCode(confirmationId, code)
+    CS->>+CR: findConfirmation(confirmationId)
+    CR-->>-CS: CONFIRMATION {PENDING, attemptsLeft = 3}
+    CS->>CS: hashCode(code) = codeHash і now < expiresAt
+    CS->>+CR: updateStatus(confirmationId, CONFIRMED)
+    CR-->>-CS: ok
+    CS-->>-TS: VALID
+    TS->>+TR: updateStatus(transferId, PROCESSING)
+    TR-->>-TS: ok
+    TS->>+AR: executeTransfer(transferId, sourceAccountId, recipientAccountId, amount) — атомарна транзакція
+    alt amount ≤ balance (FR-09)
+        AR->>AR: insert LEDGER_ENTRY DEBIT і CREDIT, update balance обох рахунків
+        AR-->>TS: POSTED
+        TS->>+TR: updateStatus(transferId, COMPLETED, completedAt)
+        TR-->>-TS: ok
+    else баланс змінився між перевіркою і проведенням (FR-10)
+        AR-->>TS: INSUFFICIENT_FUNDS — rollback, проводок немає
+        TS->>+TR: updateStatus(transferId, REJECTED, INSUFFICIENT_FUNDS)
+        TR-->>-TS: ok
+    end
+    deactivate AR
+    TS-)NS: publishStatusChanged(transferId, status)
+    TS-->>-API: TransferDto {status}
+    API-->>-App: 200 OK
+    App-->>-C: «Переказ виконано» / «Відхилено: недостатньо коштів»
+
+    activate NS
+    NS->>NS: saveNotification(NOTIFICATION {PUSH, QUEUED})
+    alt status = COMPLETED (FR-14)
+        par ініціатору
+            NS-)PUSH: sendPush(Олена.pushToken, «Переказ 2 500,00 ₴ виконано»)
+        and власнику рахунку отримувача
+            NS-)PUSH: sendPush(Петро.pushToken, «Зараховано 2 500,00 ₴»)
+        end
+    else status = REJECTED (FR-15)
+        NS-)PUSH: sendPush(Олена.pushToken, «Переказ відхилено: недостатньо коштів»)
+    end
+    deactivate NS
+    PUSH-)C: push-сповіщення
