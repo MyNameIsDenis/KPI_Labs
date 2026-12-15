@@ -63,7 +63,7 @@ sequenceDiagram
     TS->>+AR: executeTransfer(transferId, sourceAccountId, recipientAccountId, amount) — атомарна транзакція
     alt amount ≤ balance (FR-09)
         AR->>AR: insert LEDGER_ENTRY DEBIT і CREDIT, update balance обох рахунків
-        AR-->>-TS: POSTED
+        AR-->>TS: POSTED
         TS->>+TR: updateStatus(transferId, COMPLETED, completedAt)
         TR-->>-TS: ok
     else баланс змінився між перевіркою і проведенням (FR-10)
@@ -71,6 +71,7 @@ sequenceDiagram
         TS->>+TR: updateStatus(transferId, REJECTED, INSUFFICIENT_FUNDS)
         TR-->>-TS: ok
     end
+    deactivate AR
     TS-)NS: publishStatusChanged(transferId, status)
     TS-->>-API: TransferDto {status}
     API-->>-App: 200 OK
