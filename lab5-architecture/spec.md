@@ -15,7 +15,8 @@
 | Сервіси | AccountService | IAccountQuery | IAccountStore | UC-03, 04, 08, 09, 12 |
 | Сервіси | TransferService | ITransfer, IConfirmationListener | ILimitCheck, IConfirmation, INotify, IAccountStore, ITransferStore | UC-05; учасник TS (Lab 3); переходи статусів (Lab 4) |
 | Сервіси | LimitService | ILimitCheck | IAccountStore, ITransferStore | FR-03b, FR-04; fork-гілки перевірок (Lab 4) |
-| Сервіси | ConfirmationService | IConfirmation | IConfirmationStore, ISms, IConfirmationListener | UC-06; CONFIRMATION |
+| Сервіси | ConfirmationService | IConfirmation, IExpiry | IConfirmationStore, ISms, IConfirmationListener | UC-06; CONFIRMATION |
+| Сервіси | ExpiryScheduler | — | IExpiry | FR-13; перехід `expireOverdue` (Lab 4) |
 | Сервіси | NotificationService | INotify | INotificationStore, IClientStore, IPush | FR-14, FR-15; NOTIFICATION; `DEVICE.pushToken` |
 | Data Access | ClientRepository / AccountRepository / TransferRepository / ConfirmationRepository / NotificationRepository | I…Store | БД | сутності ER (по одному сховищу на групу сутностей) |
 | БД | Core Banking DB (PostgreSQL 16) | — | — | NFR-08, NFR-09, NFR-11 |
@@ -33,3 +34,4 @@
   Залежностей, яких немає в попередніх моделях, немає.
 - **AC-5** Межа системи: усередині лише власні компоненти. Зовнішні системи (учасники «зовнішня» в Lab 3,
   актор «Платіжна система» в Lab 2, BankID для UC-01) розташовано поза межею.
+- **AC-6** Кожна подія-ініціатор переходу в машині станів (Lab 4) має компонент-джерело.

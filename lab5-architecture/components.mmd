@@ -25,6 +25,7 @@ flowchart TB
             TS["«component»<br/><b>TransferService</b><br/>UC-05, UC-07"]
             LS["«component»<br/><b>LimitService</b><br/>FR-03b, FR-04"]
             CS["«component»<br/><b>ConfirmationService</b><br/>UC-06"]
+            SCH["«component»<br/><b>ExpiryScheduler</b><br/>кожні 30 с, FR-13"]
             NS["«component»<br/><b>NotificationService</b><br/>FR-14, FR-15"]
             IAuth(("IAuth"))
             IAccQ(("IAccountQuery"))
@@ -32,6 +33,7 @@ flowchart TB
             IConfL(("IConfirmationListener"))
             ILim(("ILimitCheck"))
             IConf(("IConfirmation"))
+            IExp(("IExpiry"))
             INot(("INotify"))
         end
 
@@ -70,6 +72,7 @@ flowchart TB
     IConfL --- TS
     ILim --- LS
     IConf --- CS
+    IExp --- CS
     INot --- NS
     IClSt --- CLR
     IAccSt --- AR
@@ -99,6 +102,7 @@ flowchart TB
     CS -.-> IConfSt
     CS -.-> ISms
     CS -.-> IConfL
+    SCH -.-> IExp
     NS -.-> INotSt
     NS -.-> IPush
     NS -.-> IClSt
@@ -116,9 +120,9 @@ flowchart TB
     classDef ext fill:#fff7e6,stroke:#d48806,color:#000
     classDef iface fill:#ffffff,stroke:#595959,color:#000
     classDef db fill:#f6ffed,stroke:#389e0d,color:#000
-    class App,API,IN,AUTH,ACC,TS,LS,CS,NS,CLR,AR,TR,CR,NR comp
+    class App,API,IN,AUTH,ACC,TS,LS,CS,SCH,NS,CLR,AR,TR,CR,NR comp
     class SMS,PUSH,PAY,IDP ext
-    class IRest,IPayIn,IAuth,IAccQ,ITr,IConfL,ILim,IConf,INot,IClSt,IAccSt,ITrSt,IConfSt,INotSt,ISms,IPush,IIdp iface
+    class IRest,IPayIn,IAuth,IAccQ,ITr,IConfL,ILim,IConf,IExp,INot,IClSt,IAccSt,ITrSt,IConfSt,INotSt,ISms,IPush,IIdp iface
     class DB db
     style SYS fill:#fafafa,stroke:#262626,stroke-width:3px
     style EXT fill:#fffbe6,stroke:#d48806,stroke-dasharray: 6 4
