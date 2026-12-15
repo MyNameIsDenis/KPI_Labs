@@ -13,10 +13,10 @@
 | DEVICE | зареєстрований пристрій клієнта | deviceId, platform, model, pushToken, isTrusted, registeredAt |
 | ACCOUNT | банківський рахунок | accountId, iban, currency, balance, dailyTransferLimit, type, status, openedAt |
 | ACCOUNT_HOLDER | право клієнта на рахунок (асоціативна) | role (OWNER / CO_OWNER / TRUSTEE), spendingLimit, grantedAt |
-| CARD | платіжна картка до рахунку | cardNumber, paymentSystem, expiryDate, type, status |
+| CARD | платіжна картка до рахунку | cardId, maskedPan, paymentSystem, expiryDate, type, status |
 | PAYEE | реквізити отримувача переказу | payeeId, name, iban, isSaved |
 | TRANSFER | переказ коштів | transferId, amount, fee, purpose, status, rejectReason, createdAt, completedAt |
-| CONFIRMATION | підтвердження переказу одноразовим кодом | confirmationId, method, code, attemptsLeft, status, createdAt, expiresAt |
+| CONFIRMATION | підтвердження переказу одноразовим кодом | confirmationId, method, codeHash, attemptsLeft, status, createdAt, expiresAt |
 | LEDGER_ENTRY | проводка (рух коштів по рахунку) | entryId, direction, amount, postedAt |
 | NOTIFICATION | сповіщення клієнту | notificationId, channel, text, status, sentAt |
 
@@ -42,3 +42,5 @@
   сутність (ACCOUNT_HOLDER), без атрибутів — прямим зв'язком.
 - **AC-5** Модель у 3НФ: атрибут описує лише свою сутність; у TRANSFER немає IBAN/валюти рахунку
   списання та реквізитів отримувача; значення, що виводяться з інших (назва банку з IBAN), не зберігаються.
+- **AC-6** Усі ідентифікатори — `uuid`, грошові суми — `decimal`; повний номер картки не зберігається
+  (лише `maskedPan`), одноразовий код — лише як `codeHash`.

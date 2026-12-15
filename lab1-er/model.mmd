@@ -36,7 +36,8 @@ erDiagram
         datetime grantedAt
     }
     CARD {
-        string cardNumber
+        uuid cardId
+        string maskedPan "лише **** 1234"
         string paymentSystem "VISA | MASTERCARD"
         date expiryDate
         string type "PHYSICAL | VIRTUAL"
@@ -49,7 +50,7 @@ erDiagram
         bool isSaved
     }
     TRANSFER {
-        int transferId
+        uuid transferId
         decimal amount "у валюті рахунку списання"
         decimal fee
         string purpose
@@ -61,14 +62,14 @@ erDiagram
     CONFIRMATION {
         uuid confirmationId
         string method "SMS_OTP"
-        string code
+        string codeHash
         int attemptsLeft
         string status "PENDING | CONFIRMED | FAILED | EXPIRED"
         datetime createdAt
         datetime expiresAt
     }
     LEDGER_ENTRY {
-        int entryId
+        uuid entryId
         string direction "DEBIT | CREDIT"
         decimal amount
         datetime postedAt
