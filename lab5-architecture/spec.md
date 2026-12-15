@@ -20,7 +20,8 @@
 | Data Access | ClientRepository / AccountRepository / TransferRepository / ConfirmationRepository / NotificationRepository | I…Store | БД | сутності ER (по одному сховищу на групу сутностей) |
 | БД | Core Banking DB (PostgreSQL 16) | — | — | NFR-08, NFR-09, NFR-11 |
 
-**Інтеграції:** SmsGateway, PushProvider, PaymentSystemClient (СЕП НБУ), BankID НБУ.
+**Зовнішні інтеграції (поза межею):** SmsGateway (ISms), PushProvider FCM/APNs (IPush),
+Платіжна система СЕП НБУ (викликає IPaymentInbound), BankID НБУ (IIdentity, OAuth 2.0, для UC-01).
 
 ## Критерії прийняття
 - **AC-1** Шари UI / API / Сервіси / Data Access / БД показано в `components.mmd`. Рендер `components.svg` згенеровано без ручного редагування.
@@ -30,3 +31,5 @@
   Компонентів без джерела немає.
 - **AC-4** Кожна залежність відповідає повідомленню між учасниками в sequence (Lab 3) або UC/FR (Lab 2).
   Залежностей, яких немає в попередніх моделях, немає.
+- **AC-5** Межа системи: усередині лише власні компоненти. Зовнішні системи (учасники «зовнішня» в Lab 3,
+  актор «Платіжна система» в Lab 2, BankID для UC-01) розташовано поза межею.

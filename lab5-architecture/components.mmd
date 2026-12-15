@@ -17,7 +17,6 @@ flowchart TB
             IN["«component»<br/><b>IncomingPaymentAdapter</b><br/>UC-11"]
             IRest(("IRestApi"))
             IPayIn(("IPaymentInbound"))
-            PAY["«component»<br/><b>PaymentSystemClient</b>"]
         end
 
         subgraph SVC["Сервіси"]
@@ -34,10 +33,6 @@ flowchart TB
             ILim(("ILimitCheck"))
             IConf(("IConfirmation"))
             INot(("INotify"))
-            SMS["«component»<br/><b>SmsGateway</b>"]
-            PUSH["«component»<br/><b>PushProvider</b>"]
-            ISms(("ISms"))
-            IPush(("IPush"))
         end
 
         subgraph DAL["Data Access (Spring Data JPA)"]
@@ -56,8 +51,13 @@ flowchart TB
         DB[("«database»<br/><b>Core Banking DB</b><br/>PostgreSQL 16")]
     end
 
-    subgraph EXT["Зовнішні системи"]
+    subgraph EXT["Зовнішні системи (поза межею)"]
+        SMS["«external»<br/><b>SmsGateway</b>"]
+        PUSH["«external»<br/><b>PushProvider</b><br/>FCM / APNs"]
+        PAY["«external»<br/><b>Платіжна система</b><br/>СЕП НБУ — актор UC-11"]
         IDP["«external»<br/><b>BankID НБУ</b><br/>Identity / OAuth 2.0"]
+        ISms(("ISms"))
+        IPush(("IPush"))
         IIdp(("IIdentity"))
     end
 
@@ -97,7 +97,7 @@ flowchart TB
     LS -.-> IAccSt
     LS -.-> ITrSt
     CS -.-> IConfSt
-    TS -.-> ISms
+    CS -.-> ISms
     CS -.-> IConfL
     NS -.-> INotSt
     NS -.-> IPush
@@ -116,8 +116,8 @@ flowchart TB
     classDef ext fill:#fff7e6,stroke:#d48806,color:#000
     classDef iface fill:#ffffff,stroke:#595959,color:#000
     classDef db fill:#f6ffed,stroke:#389e0d,color:#000
-    class App,API,IN,AUTH,ACC,TS,LS,CS,NS,CLR,AR,TR,CR,NR,SMS,PUSH,PAY comp
-    class IDP ext
+    class App,API,IN,AUTH,ACC,TS,LS,CS,NS,CLR,AR,TR,CR,NR comp
+    class SMS,PUSH,PAY,IDP ext
     class IRest,IPayIn,IAuth,IAccQ,ITr,IConfL,ILim,IConf,INot,IClSt,IAccSt,ITrSt,IConfSt,INotSt,ISms,IPush,IIdp iface
     class DB db
     style SYS fill:#fafafa,stroke:#262626,stroke-width:3px
