@@ -1,0 +1,62 @@
+---
+title: Lab 3 — S2 Переказ відхилено до надсилання коду (UC-05, рядки Examples S2/1–S2/4)
+---
+sequenceDiagram
+    autonumber
+    actor C as Клієнт (Олена, OWNER або TRUSTEE)
+    participant App as MobileApp
+    participant API as TransferAPI
+    participant TS as TransferService
+    participant LS as LimitService
+    participant AR as AccountRepository<br/>(ACCOUNT, ACCOUNT_HOLDER, LEDGER_ENTRY)
+    participant TR as TransferRepository<br/>(TRANSFER, PAYEE)
+    participant NS as NotificationService<br/>(NOTIFICATION)
+    participant PUSH as PushProvider «зовнішня»
+
+    C->>+App: вводить IBAN отримувача і суму, натискає «Надіслати»
+    App->>+API: POST /transfers submitTransfer(sourceAccountId, payeeIban, amount, purpose)
+    API->>+TS: createTransfer(clientId, cmd)
+    TS->>+TR: savePayeeIfAbsent(clientId, payeeIban)
+    TR-->>-TS: payeeId
+    TS->>+TR: saveTransfer(TRANSFER {status = CREATED, fee = 0,00})
+    TR-->>-TS: transferId
+    TS->>+AR: findAccountByIban(payeeIban)
+    AR-->>-TS: recipientAccount або null
+    alt S2/4 — рахунок отримувача не знайдено або status ≠ ACTIVE (FR-02)
+        TS->>+TR: updateStatus(transferId, REJECTED, RECIPIENT_ACCOUNT_INACTIVE)
+        TR-->>-TS: ok
+    else рахунок отримувача ACTIVE
+        par FR-03a баланс
+            TS->>+AR: getBalance(sourceAccountId)
+            AR-->>-TS: balance
+        and FR-03b денний ліміт рахунку
+            TS->>+LS: checkDailyLimit(sourceAccountId, amount)
+            LS->>+TR: sumCompletedToday(sourceAccountId, Europe/Kyiv)
+            TR-->>-LS: 45 000,00
+            LS-->>-TS: OK або DAILY_LIMIT_EXCEEDED
+        and FR-04 ліміт довіреної особи
+            TS->>+LS: checkHolderLimit(clientId, sourceAccountId, amount)
+            LS->>+AR: findHolder(clientId, sourceAccountId)
+            AR-->>-LS: ACCOUNT_HOLDER {role, spendingLimit}
+            opt role = TRUSTEE
+                LS->>+TR: sumCompletedTodayByInitiator(clientId, sourceAccountId)
+                TR-->>-LS: 0,00
+            end
+            LS-->>-TS: OK або SPENDING_LIMIT_EXCEEDED
+        end
+        TS->>TS: firstFailed(INSUFFICIENT_FUNDS → DAILY_LIMIT_EXCEEDED → SPENDING_LIMIT_EXCEEDED)
+        Note over TS: S2/1 amount > balance · S2/2 45 000 + 6 000 > 50 000 · S2/3 3 000 > spendingLimit 2 000
+        TS->>+TR: updateStatus(transferId, REJECTED, reason)
+        TR-->>-TS: ok
+    end
+    Note over TS,TR: CONFIRMATION не створюється, SMS не надсилається, balance не змінюється (FR-05)
+    TS-)NS: publishStatusChanged(transferId, REJECTED, reason)
+    TS-->>-API: TransferDto {REJECTED, reason}
+    API-->>-App: 422 Unprocessable Entity {reason}
+    App-->>-C: «Переказ відхилено: причина»
+
+    activate NS
+    NS->>NS: saveNotification(NOTIFICATION {PUSH, QUEUED})
+    NS-)PUSH: sendPush(Олена.pushToken, «Переказ відхилено: причина»)
+    deactivate NS
+    PUSH-)C: push-сповіщення (FR-15)

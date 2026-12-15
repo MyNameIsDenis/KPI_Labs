@@ -1,0 +1,128 @@
+---
+title: Lab 5 — Компонентна діаграма банківського застосунку
+---
+flowchart TB
+    %% Позначення: ((I…)) — інтерфейс; суцільна лінія компонент — інтерфейс = provided;
+    %% пунктирна стрілка до інтерфейсу = required; товста стрілка = доступ до БД.
+
+    subgraph SYS["«system» Мобільний банківський застосунок — межа системи"]
+        direction TB
+
+        subgraph UI["UI"]
+            App["«component»<br/><b>MobileApp</b><br/>Flutter 3, iOS/Android"]
+        end
+
+        subgraph APIL["API / Backend (Java 21, Spring Boot 3)"]
+            API["«component»<br/><b>TransferAPI / AccountAPI / AuthAPI</b><br/>REST /api/v1"]
+            IN["«component»<br/><b>IncomingPaymentAdapter</b><br/>UC-11"]
+            IRest(("IRestApi"))
+            IPayIn(("IPaymentInbound"))
+        end
+
+        subgraph SVC["Сервіси"]
+            AUTH["«component»<br/><b>AuthService</b><br/>UC-01, UC-02, UC-10"]
+            ACC["«component»<br/><b>AccountService</b><br/>UC-03, 04, 08, 09, 12"]
+            TS["«component»<br/><b>TransferService</b><br/>UC-05, UC-07"]
+            LS["«component»<br/><b>LimitService</b><br/>FR-03b, FR-04"]
+            CS["«component»<br/><b>ConfirmationService</b><br/>UC-06"]
+            SCH["«component»<br/><b>ExpiryScheduler</b><br/>кожні 30 с, FR-13"]
+            NS["«component»<br/><b>NotificationService</b><br/>FR-14, FR-15"]
+            IAuth(("IAuth"))
+            IAccQ(("IAccountQuery"))
+            ITr(("ITransfer"))
+            IConfL(("IConfirmationListener"))
+            ILim(("ILimitCheck"))
+            IConf(("IConfirmation"))
+            IExp(("IExpiry"))
+            INot(("INotify"))
+        end
+
+        subgraph DAL["Data Access (Spring Data JPA)"]
+            CLR["«component»<br/><b>ClientRepository</b><br/>CLIENT, DEVICE"]
+            AR["«component»<br/><b>AccountRepository</b><br/>ACCOUNT, ACCOUNT_HOLDER,<br/>CARD, LEDGER_ENTRY"]
+            TR["«component»<br/><b>TransferRepository</b><br/>TRANSFER, PAYEE"]
+            CR["«component»<br/><b>ConfirmationRepository</b><br/>CONFIRMATION"]
+            NR["«component»<br/><b>NotificationRepository</b><br/>NOTIFICATION"]
+            IClSt(("IClientStore"))
+            IAccSt(("IAccountStore"))
+            ITrSt(("ITransferStore"))
+            IConfSt(("IConfirmationStore"))
+            INotSt(("INotificationStore"))
+        end
+
+        DB[("«database»<br/><b>Core Banking DB</b><br/>PostgreSQL 16")]
+    end
+
+    subgraph EXT["Зовнішні системи (поза межею)"]
+        SMS["«external»<br/><b>SmsGateway</b>"]
+        PUSH["«external»<br/><b>PushProvider</b><br/>FCM / APNs"]
+        PAY["«external»<br/><b>Платіжна система</b><br/>СЕП НБУ — актор UC-11"]
+        IDP["«external»<br/><b>BankID НБУ</b><br/>Identity / OAuth 2.0"]
+        ISms(("ISms"))
+        IPush(("IPush"))
+        IIdp(("IIdentity"))
+    end
+
+    %% provided (інтерфейс над компонентом, що його надає)
+    IRest --- API
+    IPayIn --- IN
+    IAuth --- AUTH
+    IAccQ --- ACC
+    ITr --- TS
+    IConfL --- TS
+    ILim --- LS
+    IConf --- CS
+    IExp --- CS
+    INot --- NS
+    IClSt --- CLR
+    IAccSt --- AR
+    ITrSt --- TR
+    IConfSt --- CR
+    INotSt --- NR
+    ISms --- SMS
+    IPush --- PUSH
+    IIdp --- IDP
+
+    %% required
+    App -.-> IRest
+    PAY -.-> IPayIn
+    API -.-> IAuth
+    API -.-> IAccQ
+    API -.-> ITr
+    AUTH -.-> IClSt
+    AUTH -.-> IIdp
+    ACC -.-> IAccSt
+    TS -.-> ILim
+    TS -.-> IConf
+    TS -.-> INot
+    TS -.-> IAccSt
+    TS -.-> ITrSt
+    LS -.-> IAccSt
+    LS -.-> ITrSt
+    CS -.-> IConfSt
+    CS -.-> ISms
+    CS -.-> IConfL
+    SCH -.-> IExp
+    NS -.-> INotSt
+    NS -.-> IPush
+    NS -.-> IClSt
+    IN -.-> IAccSt
+    IN -.-> INot
+
+    %% доступ до БД (JDBC)
+    CLR ==> DB
+    AR ==> DB
+    TR ==> DB
+    CR ==> DB
+    NR ==> DB
+
+    classDef comp fill:#e6f4ff,stroke:#1677ff,color:#000
+    classDef ext fill:#fff7e6,stroke:#d48806,color:#000
+    classDef iface fill:#ffffff,stroke:#595959,color:#000
+    classDef db fill:#f6ffed,stroke:#389e0d,color:#000
+    class App,API,IN,AUTH,ACC,TS,LS,CS,SCH,NS,CLR,AR,TR,CR,NR comp
+    class SMS,PUSH,PAY,IDP ext
+    class IRest,IPayIn,IAuth,IAccQ,ITr,IConfL,ILim,IConf,IExp,INot,IClSt,IAccSt,ITrSt,IConfSt,INotSt,ISms,IPush,IIdp iface
+    class DB db
+    style SYS fill:#fafafa,stroke:#262626,stroke-width:3px
+    style EXT fill:#fffbe6,stroke:#d48806,stroke-dasharray: 6 4

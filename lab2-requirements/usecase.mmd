@@ -1,0 +1,48 @@
+---
+title: Lab 2 — Use Case діаграма банківського застосунку
+---
+flowchart LR
+    Guest["«actor»<br/><b>Гість</b>"]
+    Client["«actor»<br/><b>Клієнт</b><br/><i>абстрактний</i>"]
+    Owner["«actor»<br/><b>Власник рахунку</b><br/>role = OWNER / CO_OWNER"]
+    Trustee["«actor»<br/><b>Довірена особа</b><br/>role = TRUSTEE"]
+    PaySys["«actor»<br/><b>Платіжна система</b><br/><i>зовнішня, ініціює зарахування</i>"]
+
+    Owner == "узагальнення ▷" ==> Client
+    Trustee == "узагальнення ▷" ==> Client
+
+    subgraph SYS["Система: мобільний банківський застосунок"]
+        direction TB
+        UC01(["UC-01 Зареєструватися"])
+        UC02(["UC-02 Увійти в застосунок"])
+        UC03(["UC-03 Переглянути рахунки й баланс"])
+        UC04(["UC-04 Переглянути історію операцій"])
+        UC12(["UC-12 Завантажити квитанцію"])
+        UC05(["<b>UC-05 Здійснити переказ за IBAN</b><br/>extension point: після COMPLETED"])
+        UC06(["UC-06 Підтвердити операцію SMS-кодом"])
+        UC07(["UC-07 Зберегти отримувача"])
+        UC08(["UC-08 Заблокувати картку"])
+        UC09(["UC-09 Надати довірений доступ"])
+        UC10(["UC-10 Керувати пристроями"])
+        UC11(["UC-11 Зарахувати вхідний міжбанківський переказ"])
+    end
+
+    Guest --- UC01
+    Client --- UC02
+    Client --- UC03
+    Client --- UC04
+    Client --- UC05
+    Client --- UC08
+    Client --- UC10
+    Owner --- UC09
+    PaySys --- UC11
+
+    UC05 -. "«include»" .-> UC06
+    UC09 -. "«include»" .-> UC06
+    UC07 -. "«extend»<br/>[клієнт обрав «зберегти»]" .-> UC05
+    UC12 -. "«extend»" .-> UC04
+
+    classDef actor fill:#fff7e6,stroke:#d48806,color:#000;
+    classDef focus fill:#e6f4ff,stroke:#1677ff,stroke-width:3px,color:#000;
+    class Guest,Client,Owner,Trustee,PaySys actor;
+    class UC05 focus;
