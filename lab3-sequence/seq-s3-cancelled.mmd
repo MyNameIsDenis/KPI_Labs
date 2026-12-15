@@ -7,31 +7,31 @@ sequenceDiagram
     participant App as MobileApp
     participant API as TransferAPI
     participant TS as TransferService
-    participant TR as TransferRepository
-    participant CS as OtpService
-    participant CR as OtpRepository
-    participant NS as NotificationService
+    participant TR as TransferRepository<br/>(TRANSFER, PAYEE)
+    participant CS as ConfirmationService
+    participant CR as ConfirmationRepository<br/>(CONFIRMATION)
+    participant NS as NotificationService<br/>(NOTIFICATION)
     participant PUSH as PushProvider «зовнішня»
 
-    Note over C,CR: Передумова (кроки S1 до SMS): TRANSFER AWAITING_CONFIRMATION, OTP PENDING, attemptsLeft = 3
+    Note over C,CR: Передумова (кроки S1 до SMS): TRANSFER AWAITING_CONFIRMATION, CONFIRMATION PENDING, attemptsLeft = 3
 
-    loop поки OTP.status = PENDING
+    loop поки CONFIRMATION.status = PENDING
         C->>+App: вводить код
         App->>+API: POST /transfers/{id}/confirm confirmTransfer(code)
         API->>+TS: confirmTransfer(transferId, code)
-        TS->>+CS: checkOtp(otpId, code)
-        CS->>+CR: findOtp(otpId)
-        CR-->>-CS: OTP {PENDING, attemptsLeft}
+        TS->>+CS: verifyCode(confirmationId, code)
+        CS->>+CR: findConfirmation(confirmationId)
+        CR-->>-CS: CONFIRMATION {PENDING, attemptsLeft}
         CS->>CS: hashCode(code) ≠ codeHash
         alt attemptsLeft > 1 (FR-11)
-            CS->>+CR: decrementAttempts(otpId)
+            CS->>+CR: decrementAttempts(confirmationId)
             CR-->>-CS: attemptsLeft − 1
             CS-->>TS: INVALID {attemptsLeft}
             TS-->>API: InvalidCode {attemptsLeft}
             API-->>App: 400 Bad Request {attemptsLeft}
             App-->>C: «Невірний код. Лишилося спроб: N»
         else attemptsLeft = 1 (FR-12)
-            CS->>+CR: updateOtp(otpId, attemptsLeft = 0, FAILED)
+            CS->>+CR: updateConfirmation(confirmationId, attemptsLeft = 0, FAILED)
             CR-->>-CS: ok
             CS-->>TS: FAILED
             TS->>+TR: updateStatus(transferId, CANCELLED, CONFIRMATION_FAILED)

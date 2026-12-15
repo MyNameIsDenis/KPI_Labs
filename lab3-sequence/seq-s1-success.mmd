@@ -8,11 +8,11 @@ sequenceDiagram
     participant API as TransferAPI
     participant TS as TransferService
     participant LS as LimitService
-    participant AR as AccountRepository
-    participant TR as TransferRepository
-    participant CS as OtpService
-    participant CR as OtpRepository
-    participant NS as NotificationService
+    participant AR as AccountRepository<br/>(ACCOUNT, ACCOUNT_HOLDER, LEDGER_ENTRY)
+    participant TR as TransferRepository<br/>(TRANSFER, PAYEE)
+    participant CS as ConfirmationService
+    participant CR as ConfirmationRepository<br/>(CONFIRMATION)
+    participant NS as NotificationService<br/>(NOTIFICATION)
     participant SMS as SmsGateway «зовнішня»
     participant PUSH as PushProvider «зовнішня»
 
@@ -35,15 +35,15 @@ sequenceDiagram
         TS->>+LS: checkHolderLimit(clientId, sourceAccountId, amount)
         LS-->>-TS: OK (role = OWNER — не застосовується)
     end
-    TS->>+CS: issueOtp(transferId, clientPhone)
+    TS->>+CS: issueConfirmation(transferId, clientPhone)
     CS->>CS: generateCode(6 цифр), hashCode(code)
-    CS->>+CR: saveOtp({SMS_OTP, attemptsLeft = 3, expiresAt = now + 5 хв, PENDING})
-    CR-->>-CS: otpId
+    CS->>+CR: saveConfirmation(CONFIRMATION {SMS_OTP, attemptsLeft = 3, expiresAt = now + 5 хв, PENDING})
+    CR-->>-CS: confirmationId
     CS-)SMS: sendSms(clientPhone, code)
-    CS-->>-TS: otpId
+    CS-->>-TS: confirmationId
     TS->>+TR: updateStatus(transferId, AWAITING_CONFIRMATION)
     TR-->>-TS: ok
-    TS-->>-API: TransferDto {AWAITING_CONFIRMATION, otpId}
+    TS-->>-API: TransferDto {AWAITING_CONFIRMATION, confirmationId}
     API-->>-App: 201 Created
     App-->>-C: екран введення коду (таймер 5:00)
     SMS-)C: SMS з кодом
@@ -51,11 +51,11 @@ sequenceDiagram
     C->>+App: вводить правильний код
     App->>+API: POST /transfers/{id}/confirm confirmTransfer(code)
     API->>+TS: confirmTransfer(transferId, code)
-    TS->>+CS: checkOtp(otpId, code)
-    CS->>+CR: findOtp(otpId)
-    CR-->>-CS: OTP {PENDING, attemptsLeft = 3}
+    TS->>+CS: verifyCode(confirmationId, code)
+    CS->>+CR: findConfirmation(confirmationId)
+    CR-->>-CS: CONFIRMATION {PENDING, attemptsLeft = 3}
     CS->>CS: hashCode(code) = codeHash і now < expiresAt
-    CS->>+CR: updateStatus(otpId, CONFIRMED)
+    CS->>+CR: updateStatus(confirmationId, CONFIRMED)
     CR-->>-CS: ok
     CS-->>-TS: VALID
     TS->>+TR: updateStatus(transferId, PROCESSING)

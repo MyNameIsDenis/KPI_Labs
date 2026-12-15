@@ -20,16 +20,19 @@
 | TransferAPI | REST-вхід: `submitTransfer`, `confirmTransfer` | — |
 | TransferService | оркеструє переказ, змінює TRANSFER.status | TRANSFER |
 | LimitService | денний ліміт рахунку та ліміт довіреної особи | ACCOUNT.dailyTransferLimit, ACCOUNT_HOLDER.spendingLimit |
-| OtpService | видає й перевіряє одноразовий код (OTP) | — |
+| ConfirmationService | видає й перевіряє код | CONFIRMATION |
 | NotificationService | створює й надсилає сповіщення | NOTIFICATION |
 | AccountRepository | доступ до ACCOUNT, ACCOUNT_HOLDER, LEDGER_ENTRY | |
 | TransferRepository | доступ до TRANSFER, PAYEE | |
-| OtpRepository | зберігає коди | |
+| ConfirmationRepository | доступ до CONFIRMATION | |
 | SmsGateway, PushProvider | зовнішні учасники, не актори UC (Lab 2, AC-4) | — |
 
 ## Критерії прийняття
 - **AC-1** Кожен сценарій S1–S3 має окрему діаграму. У кожній є ≥ 1 фрагмент `alt`/`opt`/`loop`, а загалом є `par`.
 - **AC-2** Кроки збігаються з Gherkin і EARS Lab 2. Статуси й причини взято дослівно з ER.
-  Повідомлення називаються реалістичними викликами (`createTransfer()`, `checkOtp()`).
+  Повідомлення називаються реалістичними викликами (`createTransfer()`, `verifyCode()`).
   Синхронні виклики мають return. Асинхронні (`-)`) — це SMS, push і події.
 - **AC-3** Рендери `*.svg` згенеровано з `*.mmd` без ручного редагування.
+- **AC-4** Учасники-сховища — це репозиторії сутностей ER з переліком сутностей у назві. Сервіси названо
+  термінами ER (Confirmation, а не «Otp»). Учасників, яких не можна простежити до ER, сценарію або
+  зовнішнього учасника, немає.

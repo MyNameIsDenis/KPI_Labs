@@ -8,9 +8,9 @@ sequenceDiagram
     participant API as TransferAPI
     participant TS as TransferService
     participant LS as LimitService
-    participant AR as AccountRepository
-    participant TR as TransferRepository
-    participant NS as NotificationService
+    participant AR as AccountRepository<br/>(ACCOUNT, ACCOUNT_HOLDER, LEDGER_ENTRY)
+    participant TR as TransferRepository<br/>(TRANSFER, PAYEE)
+    participant NS as NotificationService<br/>(NOTIFICATION)
     participant PUSH as PushProvider «зовнішня»
 
     C->>+App: вводить IBAN отримувача і суму, натискає «Надіслати»
