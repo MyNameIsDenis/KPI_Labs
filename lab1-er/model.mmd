@@ -30,6 +30,11 @@ erDiagram
         string status "ACTIVE | FROZEN | CLOSED"
         datetime openedAt
     }
+    ACCOUNT_HOLDER {
+        string role "OWNER | CO_OWNER | TRUSTEE"
+        decimal spendingLimit "денний ліміт, лише для TRUSTEE"
+        datetime grantedAt
+    }
     CARD {
         string cardNumber
         string paymentSystem "VISA | MASTERCARD"
@@ -82,7 +87,8 @@ erDiagram
     }
 
     CLIENT ||--o{ DEVICE : "реєструє"
-    CLIENT ||--o{ ACCOUNT : "володіє"
+    CLIENT ||--o{ ACCOUNT_HOLDER : "має доступ як"
+    ACCOUNT ||--|{ ACCOUNT_HOLDER : "доступний через"
     ACCOUNT ||--o{ CARD : "обслуговується"
     CLIENT ||--o{ CARD : "є держателем"
     CLIENT ||--o{ PAYEE : "зберігає"

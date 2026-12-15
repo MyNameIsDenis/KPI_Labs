@@ -12,6 +12,7 @@
 | CLIENT | фізична особа — клієнт банку | clientId, fullName, taxId, phone, email, birthDate, status, registeredAt |
 | DEVICE | зареєстрований пристрій клієнта | deviceId, platform, model, pushToken, isTrusted, registeredAt |
 | ACCOUNT | банківський рахунок | accountId, iban, currency, balance, dailyTransferLimit, type, status, openedAt |
+| ACCOUNT_HOLDER | право клієнта на рахунок (асоціативна) | role (OWNER / CO_OWNER / TRUSTEE), spendingLimit, grantedAt |
 | CARD | платіжна картка до рахунку | cardNumber, paymentSystem, expiryDate, type, status |
 | PAYEE | реквізити отримувача переказу | payeeId, name, iban, bankName, isSaved |
 | TRANSFER | переказ коштів | transferId, amount, currency, fee, purpose, sourceIban, recipientName, recipientIban, status, rejectReason, createdAt, completedAt |
@@ -20,8 +21,10 @@
 | NOTIFICATION | сповіщення клієнту | notificationId, channel, text, status, sentAt |
 
 ## Зв'язки й кардинальності
-- CLIENT 1 — 0..N ACCOUNT (клієнт володіє рахунками). Рахунок може мати співвласника й довірену особу
-  з денним лімітом витрат.
+- Клієнт ↔ Рахунок — **багато-до-багатьох**: рахунок може мати власника, співвласника й довірених осіб,
+  а клієнт — кілька рахунків. Зв'язок несе атрибути (role, spendingLimit, grantedAt), тому він
+  моделюється асоціативною сутністю ACCOUNT_HOLDER: CLIENT 1 — 0..N ACCOUNT_HOLDER N..1 — 1 ACCOUNT;
+  у рахунку завжди ≥ 1 запис доступу.
 - CLIENT 1 — 0..N DEVICE; CLIENT 1 — 0..N PAYEE (збережені та разові отримувачі).
 - ACCOUNT 1 — 0..N CARD; CLIENT 1 — 0..N CARD (держатель).
 - TRANSFER: один ініціатор (CLIENT), один рахунок списання (ACCOUNT), один отримувач (PAYEE);
@@ -35,3 +38,5 @@
 - **AC-1** Кожна сутність і атрибут зі spec є в `model.mmd` і навпаки; назви збігаються дослівно.
 - **AC-2** Кардинальності в `model.mmd` збігаються з розділом «Зв'язки й кардинальності».
 - **AC-3** `model.svg` згенеровано з `model.mmd` (`#TOOLS/render.py`), без ручного редагування.
+- **AC-4** Немає сполучних таблиць; «багато-до-багатьох» з атрибутами — лише через асоціативну
+  сутність (ACCOUNT_HOLDER), без атрибутів — прямим зв'язком.
