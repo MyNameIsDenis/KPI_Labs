@@ -14,8 +14,8 @@
 | ACCOUNT | банківський рахунок | accountId, iban, currency, balance, dailyTransferLimit, type, status, openedAt |
 | ACCOUNT_HOLDER | право клієнта на рахунок (асоціативна) | role (OWNER / CO_OWNER / TRUSTEE), spendingLimit, grantedAt |
 | CARD | платіжна картка до рахунку | cardNumber, paymentSystem, expiryDate, type, status |
-| PAYEE | реквізити отримувача переказу | payeeId, name, iban, bankName, isSaved |
-| TRANSFER | переказ коштів | transferId, amount, currency, fee, purpose, sourceIban, recipientName, recipientIban, status, rejectReason, createdAt, completedAt |
+| PAYEE | реквізити отримувача переказу | payeeId, name, iban, isSaved |
+| TRANSFER | переказ коштів | transferId, amount, fee, purpose, status, rejectReason, createdAt, completedAt |
 | CONFIRMATION | підтвердження переказу одноразовим кодом | confirmationId, method, code, attemptsLeft, status, createdAt, expiresAt |
 | LEDGER_ENTRY | проводка (рух коштів по рахунку) | entryId, direction, amount, postedAt |
 | NOTIFICATION | сповіщення клієнту | notificationId, channel, text, status, sentAt |
@@ -27,8 +27,8 @@
   у рахунку завжди ≥ 1 запис доступу.
 - CLIENT 1 — 0..N DEVICE; CLIENT 1 — 0..N PAYEE (збережені та разові отримувачі).
 - ACCOUNT 1 — 0..N CARD; CLIENT 1 — 0..N CARD (держатель).
-- TRANSFER: один ініціатор (CLIENT), один рахунок списання (ACCOUNT), один отримувач (PAYEE);
-  переказ зберігає реквізити, як у квитанції: валюту, IBAN відправника, ім'я та IBAN отримувача.
+- TRANSFER: рівно один ініціатор (CLIENT), один рахунок списання (ACCOUNT), один отримувач (PAYEE).
+  Валюта переказу = валюта рахунку списання; реквізити отримувача беруться з PAYEE.
 - TRANSFER 1 — 0..N CONFIRMATION (повторне надсилання коду створює нове підтвердження).
 - ACCOUNT 1 — 0..N LEDGER_ENTRY; TRANSFER 0..1 — 0..N LEDGER_ENTRY (вхідне міжбанківське зарахування
   проводиться без TRANSFER; відхилений переказ не має проводок).
@@ -40,3 +40,5 @@
 - **AC-3** `model.svg` згенеровано з `model.mmd` (`#TOOLS/render.py`), без ручного редагування.
 - **AC-4** Немає сполучних таблиць; «багато-до-багатьох» з атрибутами — лише через асоціативну
   сутність (ACCOUNT_HOLDER), без атрибутів — прямим зв'язком.
+- **AC-5** Модель у 3НФ: атрибут описує лише свою сутність; у TRANSFER немає IBAN/валюти рахунку
+  списання та реквізитів отримувача; значення, що виводяться з інших (назва банку з IBAN), не зберігаються.

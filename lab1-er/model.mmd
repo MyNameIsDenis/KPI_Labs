@@ -46,18 +46,13 @@ erDiagram
         uuid payeeId
         string name
         string iban
-        string bankName
         bool isSaved
     }
     TRANSFER {
         int transferId
-        decimal amount
-        string currency
+        decimal amount "у валюті рахунку списання"
         decimal fee
         string purpose
-        string sourceIban
-        string recipientName
-        string recipientIban
         string status "CREATED | AWAITING_CONFIRMATION | PROCESSING | COMPLETED | REJECTED | CANCELLED"
         string rejectReason
         datetime createdAt
