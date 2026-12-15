@@ -10,7 +10,7 @@
 |---|---|---|
 | S1 успішний переказ з SMS-кодом | `seq-s1-success.mmd` | `alt` FR-09 / FR-10 (гонка балансу), `par` перевірок і push |
 | S2 відхилено до коду | `seq-s2-rejected.mmd` | `alt` S2/4 (неактивний отримувач) / решта; `par` перевірок; `opt` TRUSTEE (S2/3) |
-| S3 скасовано: код не підтверджено | `seq-s3-cancelled.mmd` | `loop` спроб, вкладений `alt` FR-11/FR-12 |
+| S3 скасовано: код не підтверджено | `seq-s3-cancelled.mmd` | `alt` S3/1 (`loop` спроб, вкладений `alt` FR-11/FR-12) / S3/2 (`loop` планувальника) |
 
 ## Учасники
 | Учасник | Роль | Дані (ER Lab 1) |
@@ -21,6 +21,7 @@
 | TransferService | оркеструє переказ, змінює TRANSFER.status | TRANSFER |
 | LimitService | денний ліміт рахунку та ліміт довіреної особи | ACCOUNT.dailyTransferLimit, ACCOUNT_HOLDER.spendingLimit |
 | ConfirmationService | видає й перевіряє код | CONFIRMATION |
+| ExpiryScheduler | кожні 30 с ініціює прострочення кодів (FR-13: ≤ 60 с) | — |
 | NotificationService | створює й надсилає сповіщення | NOTIFICATION |
 | AccountRepository | доступ до ACCOUNT, ACCOUNT_HOLDER, LEDGER_ENTRY | |
 | TransferRepository | доступ до TRANSFER, PAYEE | |
@@ -38,3 +39,4 @@
   зовнішнього учасника, немає.
 - **AC-5** Activation bar учасника, що працює до й після фрагмента або в кількох гілках, починається
   до фрагмента й закінчується після нього, а не обривається в одній гілці.
+- **AC-6** Кожен рядок Examples зі сценарію Gherkin має свою гілку (`alt`/`opt`) на діаграмі цього сценарію.
