@@ -1,0 +1,7 @@
+{
+  "theme": "default",
+  "themeVariables": { "fontFamily": "Segoe UI, Arial, sans-serif" },
+  "er": { "layoutDirection": "TB" },
+  "sequence": { "showSequenceNumbers": true, "wrap": true, "width": 200 },
+  "flowchart": { "htmlLabels": true, "curve": "basis" }
+}

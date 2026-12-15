@@ -1,0 +1,57 @@
+Як закомітити й запушити папку kpi (лаби з моделювання) з іншого ПК
+=====================================================================
+
+На цьому ПК коміти НЕ робляться. Усе виконується на іншому ПК одним скриптом.
+
+0. Скопіювати папку kpi на той ПК ПОВНІСТЮ, разом з прихованими/службовими папками
+   #HISTORY і #TOOLS (флешка, OneDrive тощо). Папки .git у копії бути не повинно.
+   Потрібні: Git (https://git-scm.com). Для автоматичних PR також GitHub CLI (https://cli.github.com).
+   Python і Node.js НЕ потрібні, бо знімки та рендери вже готові в #HISTORY.
+
+1. Створити ПОРОЖНІЙ репозиторій на github.com (без README і без .gitignore),
+   наприклад kpi-modeling-labs. Скопіювати адресу https://github.com/<ваш_логін>/kpi-modeling-labs.git
+
+2. Відкрити PowerShell у папці kpi:
+   cd "шлях\до\kpi"
+
+3. Один раз налаштувати автора комітів (якщо ще не налаштовано):
+   git config --global user.name "Дубчак Денис"
+   git config --global user.email "ваша_пошта@example.com"
+
+4. (Для автоматичних PR) увійти в GitHub CLI:
+   gh auth login
+
+5. Запустити скрипт (коміти + push + 5 PR):
+   powershell -ExecutionPolicy Bypass -File .\commit_labs.ps1 -RemoteUrl https://github.com/<ваш_логін>/kpi-modeling-labs.git -CreatePRs
+
+   Без -CreatePRs буде тільки push. Без -RemoteUrl будуть тільки локальні коміти.
+
+Що зробить скрипт
+-----------------
+- main: 1 коміт (README, .gitignore, інструменти рендеру, сам скрипт).
+- 5 гілок: lab1-er -> lab2-requirements -> lab3-sequence -> lab4-process -> lab5-architecture.
+  Кожна відходить від попередньої і має 8 комітів:
+  spec v1 -> модель v1 -> аудит -> 3 виправлення через spec (модель перегенеровано) -> ADR -> DEFENSE.
+- У DEFENSE.md і audit.md плейсхолдери {{labN-fixK}} замінюються на справжні хеші комітів-виправлень.
+- PR: lab1-er -> main, lab2-requirements -> lab1-er, ..., lab5-architecture -> lab4-process ("стопка"),
+  тому в кожному PR видно лише зміни своєї лаби.
+
+PR вручну (якщо gh немає)
+-------------------------
+На github.com: Pull requests -> New pull request, обрати base/compare:
+   base: main               compare: lab1-er
+   base: lab1-er            compare: lab2-requirements
+   base: lab2-requirements  compare: lab3-sequence
+   base: lab3-sequence      compare: lab4-process
+   base: lab4-process       compare: lab5-architecture
+Назви PR: "Lab N: ..." (як у першому рядку коміту лаби).
+
+Що здавати (для кожної лаби)
+----------------------------
+- Посилання на відповідний PR.
+- DEFENSE: файл labN-.../DEFENSE.md з репозиторію (або скопіювати його текст у шаблон Google Doc).
+
+Якщо треба перезапустити
+------------------------
+Видалити папку .git у kpi і запустити скрипт знову. Якщо вже був push, видалити й перестворити
+порожній репозиторій на GitHub (або запушити з --force).
