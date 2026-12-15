@@ -1,0 +1,98 @@
+---
+title: Lab 1 — ER-модель банківського застосунку
+---
+erDiagram
+    CLIENT {
+        uuid clientId
+        string fullName
+        string taxId "РНОКПП, 10 цифр, унікальний"
+        string phone "формат E.164, унікальний"
+        string email
+        date birthDate
+        string status "ACTIVE | BLOCKED | CLOSED"
+        datetime registeredAt
+    }
+    DEVICE {
+        uuid deviceId
+        string platform "IOS | ANDROID"
+        string model
+        string pushToken
+        bool isTrusted
+        datetime registeredAt
+    }
+    ACCOUNT {
+        uuid accountId
+        string iban "UA + 27 символів, унікальний"
+        string currency "UAH | USD | EUR"
+        decimal balance
+        decimal dailyTransferLimit
+        string type "CURRENT | SAVINGS"
+        string status "ACTIVE | FROZEN | CLOSED"
+        datetime openedAt
+    }
+    ACCOUNT_HOLDER {
+        string role "OWNER | CO_OWNER | TRUSTEE"
+        decimal spendingLimit "денний ліміт, лише для TRUSTEE"
+        datetime grantedAt
+    }
+    CARD {
+        uuid cardId
+        string maskedPan "лише **** 1234"
+        string paymentSystem "VISA | MASTERCARD"
+        date expiryDate
+        string type "PHYSICAL | VIRTUAL"
+        string status "ACTIVE | BLOCKED | EXPIRED"
+    }
+    PAYEE {
+        uuid payeeId
+        string name
+        string iban
+        bool isSaved
+    }
+    TRANSFER {
+        uuid transferId
+        decimal amount "у валюті рахунку списання"
+        decimal fee
+        string purpose
+        string status "CREATED | AWAITING_CONFIRMATION | PROCESSING | COMPLETED | REJECTED | CANCELLED"
+        string rejectReason
+        datetime createdAt
+        datetime completedAt
+    }
+    CONFIRMATION {
+        uuid confirmationId
+        string method "SMS_OTP"
+        string codeHash
+        int attemptsLeft
+        string status "PENDING | CONFIRMED | FAILED | EXPIRED"
+        datetime createdAt
+        datetime expiresAt
+    }
+    LEDGER_ENTRY {
+        uuid entryId
+        string direction "DEBIT | CREDIT"
+        decimal amount
+        datetime postedAt
+    }
+    NOTIFICATION {
+        uuid notificationId
+        string channel "PUSH | SMS"
+        string text
+        string status "QUEUED | SENT | FAILED"
+        datetime sentAt
+    }
+
+    CLIENT ||--o{ DEVICE : "реєструє"
+    CLIENT ||--o{ ACCOUNT_HOLDER : "має доступ як"
+    ACCOUNT ||--|{ ACCOUNT_HOLDER : "доступний через"
+    ACCOUNT ||--o{ CARD : "обслуговується"
+    CLIENT ||--o{ CARD : "є держателем"
+    CLIENT ||--o{ PAYEE : "зберігає"
+    CLIENT ||--o{ TRANSFER : "ініціює"
+    ACCOUNT ||--o{ TRANSFER : "є джерелом"
+    PAYEE ||--o{ TRANSFER : "отримує"
+    TRANSFER ||--o{ CONFIRMATION : "підтверджується"
+    TRANSFER |o--o{ LEDGER_ENTRY : "породжує"
+    ACCOUNT ||--o{ LEDGER_ENTRY : "відображає рух"
+    CLIENT ||--o{ NOTIFICATION : "отримує"
+    TRANSFER |o--o{ NOTIFICATION : "стосується"
