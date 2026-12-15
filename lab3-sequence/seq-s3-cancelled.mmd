@@ -1,0 +1,74 @@
+---
+title: Lab 3 — S3 Переказ скасовано, бо код не підтверджено (UC-05, рядки Examples S3/1–S3/2)
+---
+sequenceDiagram
+    autonumber
+    actor C as Клієнт (Олена)
+    participant App as MobileApp
+    participant API as TransferAPI
+    participant TS as TransferService
+    participant TR as TransferRepository<br/>(TRANSFER, PAYEE)
+    participant CS as ConfirmationService
+    participant CR as ConfirmationRepository<br/>(CONFIRMATION)
+    participant SCH as ExpiryScheduler
+    participant NS as NotificationService<br/>(NOTIFICATION)
+    participant PUSH as PushProvider «зовнішня»
+
+    Note over C,CR: Передумова (кроки S1 до SMS): TRANSFER AWAITING_CONFIRMATION, CONFIRMATION PENDING, attemptsLeft = 3
+
+    alt S3/1 — тричі невірний код (FR-11, FR-12)
+        loop поки CONFIRMATION.status = PENDING
+            C->>+App: вводить код
+            App->>+API: POST /transfers/{id}/confirm confirmTransfer(code)
+            API->>+TS: confirmTransfer(transferId, code)
+            TS->>+CS: verifyCode(confirmationId, code)
+            CS->>+CR: findConfirmation(confirmationId)
+            CR-->>-CS: CONFIRMATION {PENDING, attemptsLeft}
+            CS->>CS: hashCode(code) ≠ codeHash
+            alt attemptsLeft > 1 (FR-11)
+                CS->>+CR: decrementAttempts(confirmationId)
+                CR-->>-CS: attemptsLeft − 1
+                CS-->>TS: INVALID {attemptsLeft}
+                TS-->>API: InvalidCode {attemptsLeft}
+                API-->>App: 400 Bad Request {attemptsLeft}
+                App-->>C: «Невірний код. Лишилося спроб: N»
+            else attemptsLeft = 1 (FR-12)
+                CS->>+CR: updateConfirmation(confirmationId, attemptsLeft = 0, FAILED)
+                CR-->>-CS: ok
+                CS-->>TS: FAILED
+                TS->>+TR: updateStatus(transferId, CANCELLED, CONFIRMATION_FAILED)
+                TR-->>-TS: ok
+                TS-)NS: publishStatusChanged(transferId, CANCELLED, CONFIRMATION_FAILED)
+                TS-->>API: TransferDto {CANCELLED}
+                API-->>App: 409 Conflict {CANCELLED}
+                App-->>C: «Переказ скасовано: вичерпано спроби»
+            end
+            deactivate CS
+            deactivate TS
+            deactivate API
+            deactivate App
+        end
+    else S3/2 — код не введено протягом 5 хв (FR-13)
+        loop кожні 30 с
+            SCH->>+CS: expireOverdue(now)
+            CS->>+CR: findPendingExpiredBefore(now)
+            CR-->>-CS: [confirmationId] або []
+            opt знайдено підтвердження з expiresAt < now
+                CS->>+CR: updateStatus(confirmationId, EXPIRED)
+                CR-->>-CS: ok
+                CS->>+TS: onConfirmationExpired(transferId)
+                TS->>+TR: updateStatus(transferId, CANCELLED, CONFIRMATION_EXPIRED)
+                TR-->>-TS: ok
+                TS-)NS: publishStatusChanged(transferId, CANCELLED, CONFIRMATION_EXPIRED)
+                TS-->>-CS: ok
+            end
+            CS-->>-SCH: done
+        end
+    end
+
+    activate NS
+    NS->>NS: saveNotification(NOTIFICATION {PUSH, QUEUED})
+    NS-)PUSH: sendPush(Олена.pushToken, «Переказ скасовано»)
+    deactivate NS
+    PUSH-)C: push-сповіщення (FR-15)
+    Note over C,PUSH: balance не змінено, LEDGER_ENTRY не створено
